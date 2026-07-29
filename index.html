@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마음 자석판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board-bg:#FBF6EC;
+    --board-dot:#EFE6D3;
+    --frame:#B98356;
+    --frame-dark:#8A5A34;
+    --ink:#3B3126;
+    --ink-soft:#7A6E5E;
+    --card-bg:#FFFFFF;
+    --muted:#D8CFBE;
+    --muted-ink:#A79C89;
+    --accent:#E4572E;
+    --coral:#FF8A65;
+    --sky:#5B9BB0;
+    --violet:#7E6BC4;
+    --gold:#E8B94C;
+    --shadow: 0 6px 14px rgba(90,60,20,0.18);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 10%, #fff8ec 0%, transparent 40%),
+      linear-gradient(160deg,#F3E7CF 0%, #E7D6B4 100%);
+    font-family:'Gowun Dodum','Nanum Gothic',sans-serif;
+    color:var(--ink);
+    padding:18px;
+    display:flex;
+    justify-content:center;
+  }
+  .wrap{width:100%; max-width:980px;}
+
+  /* Header */
+  .title-row{
+    text-align:center;
+    margin-bottom:14px;
+  }
+  .title-row h1{
+    font-family:'Jua',sans-serif;
+    font-size:clamp(28px,5vw,42px);
+    color:var(--frame-dark);
+    margin:0 0 4px 0;
+    letter-spacing:1px;
+  }
+  .title-row p{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:15px;
+  }
+
+  /* Nav tabs */
+  .tabs{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  .tab-btn{
+    font-family:'Jua',sans-serif;
+    font-size:15px;
+    padding:10px 16px;
+    border-radius:999px;
+    border:2px solid var(--frame);
+    background:#fff;
+    color:var(--frame-dark);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .tab-btn.active{
+    background:var(--frame);
+    color:#fff;
+    box-shadow:var(--shadow);
+    transform:translateY(-2px);
+  }
+  .tab-btn:hover{ transform:translateY(-2px); }
+
+  /* Board frame (signature element) */
+  .board-frame{
+    background:
+      repeating-linear-gradient(115deg, var(--frame) 0 18px, var(--frame-dark) 18px 22px);
+    border-radius:26px;
+    padding:14px;
+    box-shadow: 0 14px 30px rgba(80,50,15,0.35), inset 0 0 0 4px rgba(255,255,255,0.15);
+  }
+  .board-inner{
+    background:
+      radial-gradient(var(--board-dot) 1.6px, transparent 1.6px) 0 0/22px 22px,
+      var(--board-bg);
+    border-radius:18px;
+    padding:22px;
+    min-height:420px;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.08);
+  }
+
+  .step-heading{
+    font-family:'Jua',sans-serif;
+    font-size:22px;
+    color:var(--frame-dark);
+    text-align:center;
+    margin:0 0 4px 0;
+  }
+  .step-sub{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+    margin:0 0 20px 0;
+  }
+
+  /* Magnet card base */
+  .magnet{
+    position:relative;
+    border:none;
+    border-radius:16px;
+    background:var(--card-bg);
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    font-family:'Gowun Dodum',sans-serif;
+    color:var(--ink);
+    transition:transform .12s ease, box-shadow .12s ease;
+    padding-top:18px;
+  }
+  .magnet::before{
+    content:"";
+    position:absolute;
+    top:-9px; left:50%;
+    transform:translateX(-50%);
+    width:16px; height:16px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--pin-color,#bbb) 70%);
+    box-shadow:0 2px 4px rgba(0,0,0,0.35);
+  }
+  .magnet:hover{ transform:translateY(-4px) scale(1.03); box-shadow:0 10px 18px rgba(90,60,20,0.28); }
+  .magnet:active{ transform:translateY(-1px) scale(0.98); }
+
+  /* Step1: name grid */
+  .name-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(120px,1fr));
+    gap:16px 14px;
+  }
+  .name-magnet{
+    padding:16px 8px 14px;
+    text-align:center;
+    font-size:16px;
+    font-weight:700;
+  }
+  .name-magnet .dot{
+    display:inline-block;
+    width:10px;height:10px;
+    border-radius:50%;
+    margin-bottom:6px;
+    background:var(--muted);
+  }
+  .name-magnet.done .dot{ background:var(--dotcolor,var(--gold)); }
+  .name-magnet.selected{
+    outline:3px solid var(--accent);
+    outline-offset:2px;
+  }
+
+  .current-banner{
+    text-align:center;
+    font-family:'Jua',sans-serif;
+    font-size:18px;
+    color:#fff;
+    background:var(--accent);
+    display:inline-block;
+    padding:8px 22px;
+    border-radius:999px;
+    margin:0 auto 20px;
+    box-shadow:var(--shadow);
+  }
+  .center-row{ text-align:center; }
+
+  /* Step2: emotion grid */
+  .emotion-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
+    gap:16px 12px;
+  }
+  .emotion-magnet{
+    padding:18px 6px 12px;
+    text-align:center;
+  }
+  .emotion-magnet .emoji{
+    font-size:30px;
+    display:block;
+    margin-bottom:6px;
+  }
+  .emotion-magnet .word{
+    font-size:14px;
+    font-weight:700;
+  }
+  .back-link{
+    display:block;
+    text-align:center;
+    margin-bottom:18px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    text-decoration:underline;
+    font-size:14px;
+  }
+
+  /* Step3: draw */
+  .draw-area{ text-align:center; }
+  .slots{
+    display:flex;
+    gap:16px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin:26px 0;
+  }
+  .slot{
+    width:150px;
+    min-height:110px;
+    background:#fff;
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Jua',sans-serif;
+    font-size:20px;
+    color:var(--frame-dark);
+    padding:10px;
+    border:3px dashed var(--muted);
+  }
+  .slot.spin{ border-style:solid; border-color:var(--gold); transform:scale(1.02); }
+  .slot.landed{ border-style:solid; border-color:var(--accent); background:#FFF3EC; animation:pop .35s ease; }
+  @keyframes pop{ 0%{transform:scale(0.85);} 60%{transform:scale(1.08);} 100%{transform:scale(1);} }
+
+  .big-btn{
+    font-family:'Jua',sans-serif;
+    font-size:19px;
+    padding:14px 34px;
+    border-radius:999px;
+    border:none;
+    background:var(--accent);
+    color:#fff;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .12s ease;
+  }
+  .big-btn:hover{ transform:translateY(-3px); }
+  .big-btn:disabled{ opacity:.55; cursor:default; transform:none; }
+
+  .pool-note{ color:var(--ink-soft); font-size:13px; margin-top:10px; }
+
+  /* Step4: overview */
+  .progress{
+    text-align:center;
+    font-size:14px;
+    color:var(--ink-soft);
+    margin-bottom:18px;
+  }
+  .progress b{ color:var(--accent); }
+  .board-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(128px,1fr));
+    gap:16px 12px;
+  }
+  .board-card{
+    padding:16px 8px 12px;
+    text-align:center;
+    background:var(--card-bg);
+  }
+  .board-card.empty{
+    background:#F2ECDF;
+    color:var(--muted-ink);
+  }
+  .board-card .emoji{ font-size:26px; display:block; margin-bottom:4px; }
+  .board-card .nm{ font-weight:700; font-size:14px; margin-bottom:2px; }
+  .board-card .wd{ font-size:12px; }
+
+  .footer-row{
+    display:flex;
+    justify-content:center;
+    margin-top:22px;
+  }
+  .reset-btn{
+    background:none;
+    border:1.5px solid var(--muted-ink);
+    color:var(--ink-soft);
+    padding:8px 16px;
+    border-radius:999px;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .reset-btn:hover{ background:#fff; }
+
+  @media (max-width:480px){
+    .board-inner{ padding:14px; }
+    .step-heading{ font-size:19px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title-row">
+    <h1>💛 마음 자석판</h1>
+    <p>내 이름을 찾고, 지금 내 마음을 골라 붙여보아요</p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="board-frame">
+    <div class="board-inner" id="app"></div>
+  </div>
+
+  <div class="footer-row">
+    <button class="reset-btn" onclick="resetAll()">🔁 전체 초기화</button>
+  </div>
+</div>
+
+<script>
+const STUDENTS = ["강지은","김리원","김시안","김윤설","박소은","왕예지","임지연","임채윤","정효린","주혜리","하채원","황시유","김명준","김승호","김신우","김중서","민정우","서현승","손우진","손주원","신승규","이지원","정효재","최지훈","하제완"];
+
+const EMOTIONS = [
+  {w:"무섭다",  e:"😨", c:"#7E6BC4"},
+  {w:"신나다",  e:"🤩", c:"#FF8A65"},
+  {w:"억울하다",e:"😤", c:"#C1653A"},
+  {w:"샘나다",  e:"😒", c:"#7CA982"},
+  {w:"편안하다",e:"😌", c:"#6FB8C7"},
+  {w:"우울하다",e:"😔", c:"#4A5B7A"},
+  {w:"쓸쓸하다",e:"🍂", c:"#C9A876"},
+  {w:"슬프다",  e:"😢", c:"#5B8DBE"},
+  {w:"행복하다",e:"😄", c:"#E8B94C"},
+  {w:"즐겁다",  e:"😆", c:"#FF8A65"},
+  {w:"실망하다",e:"😞", c:"#98A2AC"},
+  {w:"기쁘다",  e:"😊", c:"#F2C94C"},
+  {w:"서운하다",e:"🥺", c:"#B39DDB"},
+  {w:"신경질나다",e:"😠", c:"#E4572E"},
+  {w:"외롭다",  e:"🌙", c:"#4A5B7A"},
+  {w:"당황하다",e:"😳", c:"#F29CA3"},
+  {w:"답답하다",e:"😖", c:"#C1653A"},
+  {w:"울고싶다",e:"😭", c:"#5B8DBE"},
+  {w:"얄밉다",  e:"😏", c:"#7CA982"},
+  {w:"만족하다",e:"😌", c:"#9BC49A"},
+  {w:"아쉽다",  e:"😕", c:"#98A2AC"},
+  {w:"짜증나다",e:"😤", c:"#E4572E"},
+  {w:"미안하다",e:"🙏", c:"#B39DDB"},
+  {w:"걱정되다",e:"😟", c:"#4A5B7A"},
+  {w:"부끄럽다",e:"😳", c:"#F29CA3"},
+  {w:"속상하다",e:"😢", c:"#5B8DBE"},
+  {w:"불안하다",e:"😰", c:"#7E6BC4"},
+  {w:"약오르다",e:"😑", c:"#7CA982"},
+  {w:"화나다",  e:"😡", c:"#E4572E"},
+  {w:"창피하다",e:"😳", c:"#F29CA3"},
+  {w:"설레다",  e:"💓", c:"#F06292"},
+  {w:"재미있다",e:"😆", c:"#FF8A65"},
+  {w:"뿌듯하다",e:"🥰", c:"#F2C94C"},
+  {w:"놀라다",  e:"😲", c:"#7E6BC4"},
+  {w:"후회되다",e:"😥", c:"#C1653A"},
+];
+
+let state = {
+  step: 1,
+  currentStudent: null,
+  selections: {},   // name -> {w,e,c}
+  presenters: []
+};
+
+function emotionOf(word){ return EMOTIONS.find(x=>x.w===word); }
+
+function goStep(n){
+  state.step = n;
+  render();
+}
+
+function selectStudent(name){
+  state.currentStudent = name;
+  state.step = 2;
+  render();
+}
+
+function chooseEmotion(word){
+  if(!state.currentStudent) return;
+  state.selections[state.currentStudent] = word;
+  state.step = 1;
+  state.currentStudent = null;
+  render();
+}
+
+function resetAll(){
+  if(!confirm("모든 친구의 선택을 지울까요?")) return;
+  state = { step:1, currentStudent:null, selections:{}, presenters:[] };
+  render();
+}
+
+function renderTabs(){
+  const labels = ["① 이름 선택","② 마음 선택","③ 발표자 뽑기","④ 한눈에 보기"];
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = labels.map((l,i)=>{
+    const n=i+1;
+    return `<button class="tab-btn ${state.step===n?'active':''}" onclick="goStep(${n})">${l}</button>`;
+  }).join('');
+}
+
+function renderStep1(){
+  const doneCount = Object.keys(state.selections).length;
+  const grid = STUDENTS.map(name=>{
+    const sel = state.selections[name];
+    const em = sel ? emotionOf(sel) : null;
+    const pin = em ? em.c : '#bbb';
+    return `<button class="magnet name-magnet ${em?'done':''}" style="--pin-color:${pin}; --dotcolor:${em?em.c:'#bbb'}" onclick="selectStudent('${name}')">
+        <span class="dot"></span><br>${name}${em?`<br><span style="font-size:15px">${em.e}</span>`:''}
+      </button>`;
+  }).join('');
+
+  return `
+    <h2 class="step-heading">누구인지 찾아보아요</h2>
+    <p class="step-sub">내 이름을 눌러주세요 · 완료 ${doneCount} / ${STUDENTS.length}</p>
+    <div class="name-grid">${grid}</div>
+  `;
+}
+
+function renderStep2(){
+  if(!state.currentStudent){
+    return `<h2 class="step-heading">먼저 이름을 선택해주세요</h2>
+      <div class="center-row"><button class="big-btn" onclick="goStep(1)">이름 선택하러 가기</button></div>`;
+  }
+  const grid = EMOTIONS.map(em=>{
+    return `<button class="magnet emotion-magnet" style="--pin-color:${em.c}" onclick="chooseEmotion('${em.w}')">
+        <span class="emoji">${em.e}</span><span class="word">${em.w}</span>
+      </button>`;
+  }).join('');
+  return `
+    <div class="center-row"><span class="current-banner">${state.currentStudent}</span></div>
+    <h2 class="step-heading">지금 내 마음은 어떤가요?</h2>
+    <p class="step-sub">마음에 맞는 자석을 골라 눌러주세요</p>
+    <span class="back-link" onclick="goStep(1)">← 다른 친구 선택하기</span>
+    <div class="emotion-grid">${grid}</div>
+  `;
+}
+
+function renderStep3(){
+  const pool = STUDENTS.filter(s=>state.selections[s]);
+  const enough = pool.length>=3 || STUDENTS.length>=3;
+  const slots = [0,1,2].map(i=>{
+    const name = state.presenters[i];
+    return `<div class="slot" id="slot${i}">${name?name:'?'}</div>`;
+  }).join('');
+  return `
+    <h2 class="step-heading">오늘의 발표자 뽑기</h2>
+    <p class="step-sub">마음을 다 고른 친구들 중에서 3명을 뽑아요</p>
+    <div class="draw-area">
+      <div class="slots">${slots}</div>
+      <button class="big-btn" id="drawBtn" onclick="startDraw()" ${enough?'':'disabled'}>
+        ${state.presenters.length? '다시 뽑기 🔄' : '두구두구... 3명 뽑기 🎉'}
+      </button>
+      <p class="pool-note">${pool.length>=3
+        ? `마음을 고른 친구 ${pool.length}명 중에서 뽑아요`
+        : `아직 마음을 고른 친구가 적어서, 전체 ${STUDENTS.length}명 중에서 뽑아요`}</p>
+    </div>
+  `;
+}
+
+function startDraw(){
+  const pool = STUDENTS.filter(s=>state.selections[s]);
+  const source = pool.length>=3 ? pool : STUDENTS;
+  if(source.length<3) return;
+
+  const btn = document.getElementById('drawBtn');
+  btn.disabled = true;
+  const slotEls = [0,1,2].map(i=>document.getElementById('slot'+i));
+  slotEls.forEach(s=>{ s.classList.remove('landed'); s.classList.add('spin'); });
+
+  let ticks = 0;
+  const iv = setInterval(()=>{
+    slotEls.forEach(s=>{
+      s.textContent = source[Math.floor(Math.random()*source.length)];
+    });
+    ticks++;
+    if(ticks>18){
+      clearInterval(iv);
+      const shuffled = [...source].sort(()=>Math.random()-0.5);
+      const final = shuffled.slice(0,3);
+      state.presenters = final;
+      slotEls.forEach((s,i)=>{
+        s.textContent = final[i];
+        s.classList.remove('spin');
+        s.classList.add('landed');
+      });
+      btn.disabled = false;
+      btn.textContent = '다시 뽑기 🔄';
+    }
+  }, 90);
+}
+
+function renderStep4(){
+  const doneCount = Object.keys(state.selections).length;
+  const cards = STUDENTS.map(name=>{
+    const sel = state.selections[name];
+    const em = sel ? emotionOf(sel) : null;
+    if(em){
+      return `<div class="magnet board-card" style="--pin-color:${em.c}">
+          <span class="emoji">${em.e}</span>
+          <div class="nm">${name}</div>
+          <div class="wd" style="color:${em.c}">${em.w}</div>
+        </div>`;
+    }
+    return `<div class="magnet board-card empty" style="--pin-color:#ccc">
+        <span class="emoji">🤍</span>
+        <div class="nm">${name}</div>
+        <div class="wd">아직 선택 전</div>
+      </div>`;
+  }).join('');
+  return `
+    <h2 class="step-heading">우리 반 마음 자석판</h2>
+    <p class="progress">전체 ${STUDENTS.length}명 중 <b>${doneCount}명</b> 완료</p>
+    <div class="board-grid">${cards}</div>
+  `;
+}
+
+function render(){
+  renderTabs();
+  const app = document.getElementById('app');
+  if(state.step===1) app.innerHTML = renderStep1();
+  else if(state.step===2) app.innerHTML = renderStep2();
+  else if(state.step===3) app.innerHTML = renderStep3();
+  else app.innerHTML = renderStep4();
+}
+
+render();
+</script>
+</body>
+</html>
